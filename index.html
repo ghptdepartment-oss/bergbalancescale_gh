@@ -59,8 +59,7 @@
       font-size: 1rem;
     }
     .summary {
-      position: sticky;
-      top: 14px;
+      position: static;
     }
     .score-total {
       font-size: clamp(2rem, 5vw, 4rem);
@@ -195,6 +194,12 @@
       .topbar, .grid { grid-template-columns: 1fr; }
       .summary { position: static; }
     }
+
+    .timer-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;background:#f5faf9;border:1px dashed #cfe3e3;border-radius:12px}
+    .timer-pill{font-weight:700;color:var(--accent)}
+    .timer-controls{display:flex;gap:8px;flex-wrap:wrap}
+    .timer-display{font-size:1.05rem;font-weight:700;color:var(--accent-strong);min-width:88px}
+
     @media (max-width: 640px) {
       .wrap { padding: 16px 12px 52px; }
       .hero, .summary, .card { padding: 16px; }
@@ -207,7 +212,12 @@
       <div class="hero">
         <h1>Berg Balance Scale</h1>
       </div>
-      <aside class="summary" aria-label="Score summary">
+      
+    </section>
+
+    <form id="bbsForm" class="grid"></form>
+
+    <aside class="summary" aria-label="Score summary">
         <div class="score-sub">Current total score</div>
         <div class="score-total"><span id="totalScore">0</span> / 56</div>
         <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
@@ -231,9 +241,6 @@
           <button type="button" id="resetBtn">Reset form</button>
         </div>
       </aside>
-    </section>
-
-    <form id="bbsForm" class="grid"></form>
 
     
   </main>
@@ -349,6 +356,42 @@
     const resetBtn = document.getElementById('resetBtn');
     const printBtn = document.getElementById('printBtn');
 
+
+    const timerState = {};
+    const timerIds = {};
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerDisplay(title) {
+      const el = document.querySelector(`[data-timer-display="${title}"]`);
+      if (el) el.textContent = formatTime(timerState[title] || 0);
+    }
+
+    function startTimer(title) {
+      if (timerIds[title]) return;
+      timerIds[title] = setInterval(() => {
+        timerState[title] = (timerState[title] || 0) + 1;
+        updateTimerDisplay(title);
+      }, 1000);
+    }
+
+    function stopTimer(title) {
+      if (timerIds[title]) {
+        clearInterval(timerIds[title]);
+        timerIds[title] = null;
+      }
+    }
+
+    function resetTimer(title) {
+      stopTimer(title);
+      timerState[title] = 0;
+      updateTimerDisplay(title);
+    }
+
     function renderForm() {
       form.innerHTML = items.map((item, itemIndex) => `
         <article class="card">
@@ -399,7 +442,17 @@
     });
     printBtn.addEventListener('click', () => window.print());
 
+    form.addEventListener('click', (e) => {
+      const start = e.target.closest('[data-start-timer]');
+      const stop = e.target.closest('[data-stop-timer]');
+      const reset = e.target.closest('[data-reset-timer]');
+      if (start) startTimer(start.dataset.startTimer);
+      if (stop) stopTimer(stop.dataset.stopTimer);
+      if (reset) resetTimer(reset.dataset.resetTimer);
+    });
+
     renderForm();
+    ["2. Standing unsupported","3. Sitting unsupported","6. Standing unsupported with eye closed","7. Standing unsupported with feet together","11. Turning 360 degree","12. Place alternate foot on stool","13. Standing foot in front","14. Standing on one leg"].forEach(t=>{timerState[t]=0;updateTimerDisplay(t)});
     updateScore();
   </script>
 </body>
